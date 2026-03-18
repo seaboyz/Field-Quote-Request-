@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Field Quote Request Checklist</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { margin: 0; font-family: system-ui, -apple-system, sans-serif; }
+        .spinner { border: 4px solid #f3f4f6; border-top: 4px solid #2563eb; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script>
+        const { useState, useEffect } = React;
+
+        function FieldQuoteChecklist() {
+            const [checklist, setChecklist] = useState({
+                headerInfo: { title: false, technicianName: false, jobSite: false },
+                photography: { failedComponent: false, fullUnit: false, dataTag: false, areaContext: false },
+                unitInfo: { unitNumber: false, make: false, modelNumber: false, serialNumber: false },
+                readings: { fullReadings: false, logSheet: false, issueDescription: false },
+                scopeOfWork: { repairIdentified: false, executionPlan: false, detailLevel: false, costConsiderations: false },
+                materials: { completeList: false, fullSpecifications: false, quantities: false, noGenericDescriptions: false, suffientDetail: false },
+                labor: { numberOfTechs: false, estimatedHours: false },
+                specialEquipment: { equipmentIdentified: false, accessChallenges: false, safetyNotes: false },
+                verification: { readingsIncluded: false, photosComplete: false, exactParts: false, stepByStep: false, standAlone: false }
+            });
+
+            const [completionRate, setCompletionRate] = useState(0);
+            const [savedTime, setSavedTime] = useState(null);
+
+            useEffect(() => {
+                const saved = localStorage.getItem('fqr​​​​​​​​​​​​​​​​
