@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Field Quote Request Checklist</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { margin: 0; font-family: system-ui, -apple-system, sans-serif; }
+        .spinner { border: 4px solid #f3f4f6; border-top: 4px solid #2563eb; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script>
+        const { useState, useEffect } = React;
+
+        function FieldQuoteChecklist() {
+            const [checklist, setChecklist] = useState({
+                headerInfo: { title: false, technicianName: false, jobSite: false },
+                photography: { failedComponent: false, fullUnit: false, dataTag: false, areaContext: false },
+                unitInfo: { unitNumber: false, make: false, modelNumber: false, serialNumber: false },
+                readings: { fullReadings: false, logSheet: false, issueDescription: false },
+                scopeOfWork: { repairIdentified: false, executionPlan: false, detailLevel: false, costConsiderations: false },
+                materials: { completeList: false, fullSpecifications: false, quantities: false, noGenericDescriptions: false, suffientDetail: false },
+                labor: { numberOfTechs: false, estimatedHours: false },
+                specialEquipment: { equipmentIdentified: false, accessChallenges: false, safetyNotes: false },
+                verification: { readingsIncluded: false, photosComplete: false, exactParts: false, stepByStep: false, standAlone: false }
+            });
+
+            const [completionRate, setCompletionRate] = useState(0);
+            const [savedTime, setSavedTime] = useState(null);
+
+            useEffect(() => {
+                const saved = localStorage.getItem('fqr-checklist');
+                if (saved) {
+                    try {
+                        setChecklist(JSON.parse(saved));
+                        setSavedTime(new Date().toLocaleTimeString());
+                    } catch (e) {
+                        console.log('Could not load saved data');
+                    }
+                }
+            }, []);
+
+            useEffect(() => {
+                const allItems = Object.values(checklist).flatMap(section => Object.values(section));
+                const completed = allItems.filter(item => item).length;
+                setCompletionRate(Math.round((completed / allItems.length) * 100));
+            }, [checklist]);
+
+            useEffect(() => {
+                const timer = setTimeout(() => {
+                    localStorage.setItem('fqr-checklist', JSON.stringify(checklist));
+                    setSavedTime(new Date().toLocaleTimeString());
+                }, 500);
+                return () => clearTimeout(timer);
+            }, [checklist]);
+
+            const toggleItem = (section, item) => {
+                setChecklist(prev => ({
+                    ...prev,
+                    [section]: { ...prev[section], [item]: !prev[section][item] }
+                }));
+            };
+
+            const resetChecklist = () => {
+                if (confirm('Reset all items? This cannot be undone.')) {
+                    const newChecklist = {};
+                    Object.keys(checklist).forEach(section => {
+                        newChecklist[section] = {};
+                        Object.keys(checklist[section]).forEach(item => {
+                            newChecklist[section][item] = false;
+                        });
+                    });
+                    setChecklist(newChecklist);
+                }
+            };
+
+            const downloadJSON = () => {
+                const dataStr = JSON.stringify(checklist, null, 2);
+                const dataBlob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(dataBlob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `field-quote-checklist-${new Date().toISOString().split('T')[0]}.json`;
+                link.click();
+            };
+
+            const SectionCheckbox = ({ section, item, label }) => {
+                const isChecked = checklist[section][item];
+                return React.createElement('div', {
+                    className: "flex items-center gap-3 p-3 rounded border border-gray-200 hover:bg-gray-50 cursor-pointer transition-colors",
+                    onClick: () => toggleItem(section, item)
+                },
+                    React.createElement('div', { className: "flex-shrink-0" },
+                        isChecked ? 
+                            React.createElement('svg', { className: "w-6 h-6 text-green-600", fill: "currentColor", viewBox: "0 0 24 24" },
+                                React.createElement('path', { d: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" })
+                            ) :
+                            React.createElement('svg', { className: "w-6 h-6 text-gray-300", fill: "none", stroke: "currentColor", viewBox: "0 0 24 24" },
+                                React.createElement('circle', { cx: "12", cy: "12", r: "10" })
+                            )
+                    ),
+                    React.createElement('span', {
+                        className: `text-sm flex-1 ${isChecked ? 'text-gray-500 line-through' : 'text-gray-700'}`
+                    }, label)
+                );
+            };
+
+            const SectionGroup = ({ title, section, items }) => {
+                const sectionItems = Object.entries(items);
+                const sectionComplete = sectionItems.filter(([key]) => checklist[section][key]).length;
+                const sectionTotal = sectionItems.length;
+
+                return React.createElement('div', { className: "bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow" },
+                    React.createElement('div', { className: "bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-4" },
+                        React.createElement('div', { className: "flex justify-between items-center" },
+                            React.createElement('h3', { className: "text-white font-semibold text-lg" }, title),
+                            React.createElement('div', { className: "bg-white/20 text-white text-sm px-3 py-1 rounded-full font-medium" },
+                                `${sectionComplete}/${sectionTotal}`
+                            )
+                        )
+                    ),
+                    React.createElement('div', { className: "p-4 space-y-3" },
+                        sectionItems.map(([key, label]) =>
+                            React.createElement(SectionCheckbox, {
+                                key: key,
+                                section: section,
+                                item: key,
+                                label: label
+                            })
+                        )
+                    )
+                );
+            };
+
+            const isCriticalComplete = Object.values(checklist.verification).every(v => v);
+
+            return React.createElement('div', { className: "min-h-screen bg-gradient-to-br from-gray-50 to-gray-100" },
+                React.createElement('div', { className: "bg-gradient-to-r from-blue-700 via-blue-600 to-blue-500 text-white shadow-lg sticky top-0 z-50" },
+                    React.createElement('div', { className: "max-w-6xl mx-auto px-6 py-8" },
+                        React.createElement('div', { className: "flex justify-between items-start gap-8" },
+                            React.createElement('div', null,
+                                React.createElement('h1', { className: "text-4xl font-bold mb-2" }, "Field Quote Request"),
+                                React.createElement('p', { className: "text-blue-100 text-lg" }, "Pre-Submission Checklist")
+                            ),
+                            React.createElement('div', { className: "text-right" },
+                                React.createElement('div', { className: "text-5xl font-bold mb-2" }, `${completionRate}%`),
+                                React.createElement('p', { className: "text-blue-100" }, "Complete")
+                            )
+                        ),
+                        React.createElement('div', { className: "mt-6 w-full bg-blue-900/30 rounded-full h-3 overflow-hidden" },
+                            React.createElement('div', {
+                                className: "h-full bg-gradient-to-r from-green-400 to-emerald-500 transition-all duration-500 ease-out",
+                                style: { width: `${completionRate}%` }
+                            })
+                        ),
+                        React.createElement('div', { className: "mt-6 grid grid-cols-1 md:grid-cols-3 gap-4" },
+                            isCriticalComplete && React.createElement('div', { className: "bg-green-500/20 border border-green-400/50 rounded-lg p-4 flex items-start gap-3" },
+                                React.createElement('svg', { className: "w-5 h-5 text-green-400 flex-shrink-0 mt-0.5", fill: "currentColor", viewBox: "0 0 24 24" },
+                                    React.createElement('path', { d: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" })
+                                ),
+                                React.createElement('div', null,
+                                    React.createElement('p', { className: "font-semibold text-white" }, "Ready for Submission"),
+                                    React.createElement('p', { className: "text-blue-100 text-sm" }, "All critical checks complete")
+                                )
+                            ),
+                            completionRate < 100 && React.createElement('div', { className: "bg-amber-500/20 border border-amber-400/50 rounded-lg p-4 flex items-start gap-3" },
+                                React.createElement('svg', { className: "w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5", fill: "currentColor", viewBox: "0 0 24 24" },
+                                    React.createElement('path', { d: "M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z" })
+                                ),
+                                React.createElement('div', null,
+                                    React.createElement('p', { className: "font-semibold text-white" }, `${100 - completionRate}% Remaining`),
+                                    React.createElement('p', { className: "text-blue-100 text-sm" }, "Keep going")
+                                )
+                            ),
+                            savedTime && React.createElement('div', { className: "bg-blue-500/20 border border-blue-400/50 rounded-lg p-4" },
+                                React.createElement('p', { className: "font-semibold text-white" }, "Auto-saved"),
+                                React.createElement('p', { className: "text-blue-100 text-sm" }, savedTime)
+                            )
+                        )
+                    )
+                ),
+                React.createElement('div', { className: "max-w-6xl mx-auto px-6 py-12" },
+                    React.createElement('div', { className: "grid grid-cols-1 gap-6 mb-12" },
+                        React.createElement(SectionGroup, { title: "Header Information", section: "headerInfo", items: { title: "Title (Unit #, Equipment Name, or Area) provided", technicianName: "Technician Name documented", jobSite: "Job Site/Location documented" } }),
+                        React.createElement(SectionGroup, { title: "Photography", section: "photography", items: { failedComponent: "Photo of failed component", fullUnit: "Photo of full unit", dataTag: "Photo of data tag", areaContext: "Photo of overall area for context" } }),
+                        React.createElement(SectionGroup, { title: "Unit Information", section: "unitInfo", items: { unitNumber: "Unit # documented", make: "Make (manufacturer) documented", modelNumber: "Model # documented", serialNumber: "Serial # documented" } }),
+                        React.createElement(SectionGroup, { title: "Readings & Diagnosis", section: "readings", items: { fullReadings: "Full set of relevant readings included (pressures, temperatures, electrical, etc.)", logSheet: "Log sheet attached with all readings", issueDescription: "Clear description of the issue (what was wrong, what was observed)" } }),
+                        React.createElement(SectionGroup, { title: "Scope of Work", section: "scopeOfWork", items: { repairIdentified: "Exact repair or replacement clearly identified", executionPlan: "Step-by-step execution plan provided (recovery, evacuation, charging, testing, etc.)", detailLevel: "Detailed enough that another technician could complete without additional clarification", costConsiderations: "All estimated costs/pricing considerations noted" } }),
+                        React.createElement(SectionGroup, { title: "Materials Needed", section: "materials", items: { completeList: "Complete list of ALL materials required", fullSpecifications: "Full specifications provided (voltage, amperage, coil voltage, poles/throws, capacitor ratings, part numbers)", quantities: "Quantities specified for each material", noGenericDescriptions: "NO generic descriptions (must be exact part numbers)", suffientDetail: "Sufficient detail to source/order parts without follow-up" } }),
+                        React.createElement(SectionGroup, { title: "Labor Requirements", section: "labor", items: { numberOfTechs: "Number of technicians required specified", estimatedHours: "Estimated hours documented" } }),
+                        React.createElement(SectionGroup, { title: "Special Equipment", section: "specialEquipment", items: { equipmentIdentified: "Equipment not typically on service truck identified (crane, rigging, A-frame, chain fall, lifts, specialty tools, etc.)", accessChallenges: "Access challenges or site conditions documented", safetyNotes: "Any safety concerns or restrictions noted" } }),
+                        React.createElement('div', { className: "bg-gradient-to-r from-red-600 to-red-700 rounded-lg border border-red-800 overflow-hidden shadow-lg" },
+                            React.createElement('div', { className: "bg-red-800/50 px-6 py-4" },
+                                React.createElement('div', { className: "flex items-center gap-3" },
+                                    React.createElement('svg', { className: "w-6 h-6 text-red-200", fill: "currentColor", viewBox: "0 0 24 24" },
+                                        React.createElement('path', { d: "M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z" })
+                                    ),
+                                    React.createElement('h3', { className: "text-white font-semibold text-lg" }, "CRITICAL VERIFICATION (Before Submission)")
+                                )
+                            ),
+                            React.createElement('div', { className: "p-4 space-y-3 bg-red-50" },
+                                React.createElement(SectionCheckbox, { section: "verification", item: "readingsIncluded", label: "Did I include a full set of readings to support my diagnosis?" }),
+                                React.createElement(SectionCheckbox, { section: "verification", item: "photosComplete", label: "Did I take clear photos of: failed part, data tag, and full unit?" }),
+                                React.createElement(SectionCheckbox, { section: "verification", item: "exactParts", label: "Did I specify exact parts with full electrical/mechanical details (NO generic descriptions)?" }),
+                                React.createElement(SectionCheckbox, { section: "verification", item: "stepByStep", label: "Did I clearly explain the repair step-by-step?" }),
+                                React.createElement(SectionCheckbox, { section: "verification", item: "standAlone", label: "Could another technician complete this job with ONLY the information I provided?" })
+                            )
+                        )
+                    ),
+                    React.createElement('div', { className: "sticky bottom-6 flex gap-4 justify-center" },
+                        React.createElement('button', { onClick: downloadJSON, className: "flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all" },
+                            React.createElement('svg', { className: "w-5 h-5", fill: "none", stroke: "currentColor", viewBox: "0 0 24 24" },
+                                React.createElement('path', { strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: 2, d: "M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" })
+                            ),
+                            "Export Checklist"
+                        ),
+                        React.createElement('button', { onClick: resetChecklist, className: "flex items-center gap-2 px-6 py-3 bg-gray-600 hover:bg-gray-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all" },
+                            React.createElement('svg', { className: "w-5 h-5", fill: "none", stroke: "currentColor", viewBox: "0 0 24 24" },
+                                React.createElement('path', { strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: 2, d: "M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" })
+                            ),
+                            "Reset All"
+                        )
+                    ),
+                    React.createElement('div', { className: "mt-12 text-center text-gray-600 text-sm" },
+                        React.createElement('p', { className: "mb-2" }, "✓ Auto-saves to your device"),
+                        React.createElement('p', null, "Do not submit until all critical verification items are checked.")
+                    )
+                )
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(React.createElement(FieldQuoteChecklist));
+    </script>
+</body>
+</html>
